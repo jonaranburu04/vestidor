@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>El Vestidor de Angela</title>
+<meta name="description" content="Un vestidor en el móvil.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#62778f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vestidor">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="iconos/180.png">
+<link rel="icon" href="iconos/192.png">
+<link rel="preload" href="fuente/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app"></div>
+<div id="hoja"></div>
+<div id="aviso" role="status" aria-live="polite"></div>
+<input type="file" accept="image/*" capture="environment" id="camara" hidden>
+<input type="file" accept="image/*" id="galeria" hidden>
+<input type="file" id="archivo" hidden>
+<script type="module" src="app.js"></script>
+</body>
+</html>
