@@ -1,0 +1,4 @@
+toque.tflite, vision_*: MediaPipe (Google), Apache-2.0
+enc.onnx, dec.onnx: MobileSAM / Segment Anything, Apache-2.0 (via @geti-ui/smart-tools 1.7.1)
+opencv.js: OpenCV, Apache-2.0 (via @techstark/opencv-js)
+ort*: ONNX Runtime Web (Microsoft), MIT
