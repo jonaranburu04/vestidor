@@ -30,8 +30,8 @@ function spread(bin,k,mn){const p=new CV.Mat(),d=new CV.Mat(),o=[];CV.copyMakeBo
 
 const T=(v,s)=>new ort.Tensor('float32',Float32Array.from(v),s);
 // Prepara la foto (una vez) y busca la prenda bajo el toque
-export async function start(cnv,x,y){const W=cnv.width,H=cnv.height,N=W*H,t0=performance.now();
- S={cnv,x,y,add:[],sub:[],ms:{}};
+export async function start(cnv,x,y,shop=false){const W=cnv.width,H=cnv.height,N=W*H,t0=performance.now();
+ S={cnv,x,y,shop,add:[],sub:[],ms:{}};
  Object.assign(S,tidy(()=>{const mg=predict(cnv,x,y),k0=new CV.Mat(H,W,CV.CV_8U),hi=new CV.Mat(H,W,CV.CV_8U),bg=new CV.Mat(H,W,CV.CV_8U),sq=n=>CV.Mat.ones(n,n,CV.CV_8U);
   for(let i=0;i<N;i++){const v=mg.data32F[i];k0.data[i]=v>.5?255:0;bg.data[i]=v>.3?255:0}
   CV.morphologyEx(k0,k0,CV.MORPH_OPEN,sq(19));const k=keep(k0,x,y);let x0=W,y0=H,x1=0,y1=0;
@@ -60,8 +60,8 @@ async function finish(){const {cnv,x,y,s}=S,W=cnv.width,H=cnv.height,N=W*H;let t
   const B=new CV.Mat();P.roi(new CV.Rect(pad,pad,W,H)).copyTo(B);b=keep(B,x,y);
   const a=new CV.Mat();b.convertTo(a,CV.CV_32F,1/255);CV.GaussianBlur(a,a,new CV.Size(0,0),2.2);for(let i=0;i<N;i++)a.data32F[i]=Math.min(1,Math.max(0,(a.data32F[i]-.55)/.3));
   const rgb=CV.imread(cnv);CV.cvtColor(rgb,rgb,CV.COLOR_RGBA2RGB);
-  const e=enhance(rgb,a,{lift:4,con:1.08}),st=straight(a),o=mk(W,H),g=o.getContext('2d'),d=g.createImageData(W,H),ov=mk(W,H),og=ov.getContext('2d'),od=og.createImageData(W,H);
-  for(let i=0;i<N;i++){for(let j=0;j<3;j++)d.data[i*4+j]=e.f.data32F[i*3+j]*255;d.data[i*4+3]=a.data32F[i]*255;od.data[i*4]=243;od.data[i*4+1]=236;od.data[i*4+2]=225;od.data[i*4+3]=(1-a.data32F[i])*205}
+  const e=S.shop?{f:rgb}:enhance(rgb,a,{lift:4,con:1.08}),st=S.shop?flat(W,H):straight(a),o=mk(W,H),g=o.getContext('2d'),d=g.createImageData(W,H),ov=mk(W,H),og=ov.getContext('2d'),od=og.createImageData(W,H);
+  for(let i=0;i<N;i++){for(let j=0;j<3;j++)d.data[i*4+j]=S.shop?rgb.data[i*3+j]:e.f.data32F[i*3+j]*255;d.data[i*4+3]=a.data32F[i]*255;od.data[i*4]=243;od.data[i*4+1]=236;od.data[i*4+2]=225;od.data[i*4+3]=(1-a.data32F[i])*205}
   g.putImageData(d,0,0);og.putImageData(od,0,0);
  const warp=cv0=>{const D=Math.min(1400,Math.max(W,H)*1.25|0),u=1.15,m=CV.imread(cv0);for(let i=0;i<m.data.length;i+=4){const al=m.data[i+3]/255;for(let j=0;j<3;j++)m.data[i+j]*=al}
   const c=[[-u,-u],[u,-u],[u,u],[-u,u]],src=CV.matFromArray(4,1,CV.CV_32FC2,c.flatMap(p=>st.map(...p))),dst=CV.matFromArray(4,1,CV.CV_32FC2,[0,0,D,0,D,D,0,D]),M=CV.getPerspectiveTransform(src,dst),r=new CV.Mat();CV.warpPerspective(m,r,M,new CV.Size(D,D),CV.INTER_CUBIC,CV.BORDER_CONSTANT,new CV.Scalar());
@@ -82,11 +82,15 @@ function enhance(rgb,a,cfg){const N=rgb.rows*rgb.cols,d=rgb.data;
  const nb=(src,s)=>{const q=Math.max(1,s/5),z=new CV.Size(rgb.cols/q|0,rgb.rows/q|0),x=new CV.Mat(),m=new CV.Mat();CV.multiply(src,a,x);if(q>1)CV.resize(x,x,z,0,0,CV.INTER_AREA);CV.resize(a,m,x.size(),0,0,CV.INTER_AREA);CV.GaussianBlur(x,x,new CV.Size(0,0),s/q);CV.GaussianBlur(m,m,new CV.Size(0,0),s/q);for(let i=0;i<x.data32F.length;i++)x.data32F[i]/=Math.max(m.data32F[i],1e-3);if(q>1)CV.resize(x,x,rgb.size(),0,0,CV.INTER_LINEAR);m.delete();return x};
  const v0=[];for(let i=0;i<N;i+=11)if(a.data32F[i]>.9)v0.push(L.data32F[i]);v0.sort((p,q)=>p-q);const avg=v0[v0.length>>1],R=cfg.R??13;
  const C=new CV.Mat();L.copyTo(C);for(let i=0;i<N;i++)C.data32F[i]=Math.min(avg+R,Math.max(avg-R,L.data32F[i]));
- const big=nb(C,70),mid=nb(C,16),fine=nb(C,2.2),T=cfg.T??7,soft=(v,k)=>v*(1-k*Math.exp(-(v*v)/(T*T))),lift=cfg.lift??0,con=cfg.con??1;
+ const big=nb(C,70),mid=nb(C,16),fine=nb(C,2.2),T=cfg.T??7,soft=(v,k)=>v*(1-k*Math.exp(-(v*v)/(T*T))),dark=Math.min(1,Math.max(0,(34-avg)/14)),lift=(cfg.lift??0)+1*dark,con=(cfg.con??1)+.75*dark,A=ch.get(1),Bb=ch.get(2);
+ if(dark>0){const md=m=>{const q=[];for(let i=0;i<N;i+=11)if(a.data32F[i]>.9)q.push(m.data32F[i]);q.sort((p,r)=>p-r);return q[q.length>>1]},ma=md(A),mb=md(Bb);if(Math.hypot(ma,mb)<9)for(let i=0;i<N;i++){const d=Math.exp(-((L.data32F[i]-avg)**2)/200)*dark*.8;A.data32F[i]-=ma*d;Bb.data32F[i]-=mb*d}}
+ const ks=.7-.35*dark;
  for(let i=0;i<N;i++){const l=L.data32F[i],c0=C.data32F[i],B=big.data32F[i],M=mid.data32F[i],F=fine.data32F[i];
-  const v=avg+lift+((B-avg)*.4+soft(M-B,.7)+soft(F-M,.75)+(c0-F)*1.1)*con+(l-c0);L.data32F[i]=Math.min(99,Math.max(2,v))}
+  const v=avg+lift+((B-avg)*.4+soft(M-B,ks)+soft(F-M,ks)+(c0-F)*(1.1+.25*dark))*con+(l-c0);L.data32F[i]=Math.min(99,Math.max(2,v))}
  CV.merge(ch,lab);CV.cvtColor(lab,f,CV.COLOR_Lab2RGB);return {f,gain,avg}}
 
+// foto de tienda: ya viene recta y con buena luz
+const flat=(W,H)=>({map:(u,v)=>[W/2+Math.max(W,H)*.62*u,H/2+Math.max(W,H)*.62*v]});
 function straight(a0){const qq=.25,a=new CV.Mat();CV.resize(a0,a,new CV.Size(a0.cols*qq|0,a0.rows*qq|0),0,0,CV.INTER_AREA);const S=128,mo=CV.moments(a),W=a.cols,H=a.rows,cx=mo.m10/mo.m00,cy=mo.m01/mo.m00,R=Math.max(W,H)*.62;
  const s=new CV.Mat();CV.GaussianBlur(a,s,new CV.Size(0,0),1);const A=s.data32F;
  // matriz salida->entrada en coordenadas normalizadas
