@@ -1,5 +1,5 @@
 // Cada vez que se cambie algo de la app hay que subir este número: así llega sola a los móviles.
-const VERSION = '2';
+const VERSION = '3';
 const APP = 'app-' + VERSION, IA = 'ia-1';
 const FIJOS = ['./', 'app.css', 'app.js', 'motor.js', 'datos.js', 'foto.js', 'recorte.js', 'manifest.webmanifest', 'fuente/instrument-sans.woff2', 'iconos/180.png', 'iconos/192.png'];
 const raiz = new URL('./', location).href;

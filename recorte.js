@@ -27,8 +27,8 @@ function keep(bin,x,y){ // componente bajo el toque (o la mayor), con huecos peq
 const K=r=>CV.getStructuringElement(CV.MORPH_ELLIPSE,new CV.Size(2*r+1,2*r+1));
 
 const T=(v,s)=>new ort.Tensor('float32',Float32Array.from(v),s);
-async function mira(cnv){if(S&&S.cnv===cnv&&S.emb){S.add=[];S.sub=[];return}
- fase='analizar la foto';const W=cnv.width,H=cnv.height,t=performance.now();S={cnv,add:[],sub:[],ms:{}};
+async function mira(cnv,fina){if(S)S.fina=fina;if(S&&S.cnv===cnv&&S.emb){S.add=[];S.sub=[];return}
+ fase='analizar la foto';const W=cnv.width,H=cnv.height,t=performance.now();S={cnv,fina,add:[],sub:[],ms:{}};
  const s=S.s=1024/Math.max(W,H),c=mk(1024,1024),g=c.getContext('2d');g.imageSmoothingQuality='high';const w=Math.round(W*s),h=Math.round(H*s);g.drawImage(cnv,0,0,w,h);
  const px=g.getImageData(0,0,1024,1024).data,inp=new Float32Array(3*1048576),me=[123.675,116.28,103.53],sd=[58.395,57.12,57.375];
  for(let Y=0;Y<h;Y++)for(let X=0;X<w;X++)for(let j=0;j<3;j++)inp[j*1048576+Y*1024+X]=(px[(Y*1024+X)*4+j]-me[j])/sd[j];
@@ -47,15 +47,19 @@ function puntos(d,w,n,min){const o=[];for(let i=0;i<n;i++){let q=0;for(let j=1;j
 function elige(f,x,y){const {w,h,k,m}=f;let x0=w,y0=h,x1=0,y1=0;for(let i=0;i<m.length;i++)if(m[i]){const X=i%w,Y=i/w|0;if(X<x0)x0=X;if(X>x1)x1=X;if(Y<y0)y0=Y;if(Y>y1)y1=Y}
  const e=([a,b])=>[a/k,b/k],pos=puntos(hondo(f,1),w,7,2).map(e),neg=puntos(hondo(f,0,[Math.max(0,x0-6),Math.max(0,y0-6),Math.min(w-1,x1+6),Math.min(h-1,y1+6)]),w,8,2).map(e);
  S.pos=x==null?pos:[[x,y],...pos];[S.x,S.y]=S.pos[0];S.neg=neg;S.box=[[x0/k,y0/k],[(x1+1)/k,(y1+1)/k]];S.low=f.low}
-const vale=f=>f.area>.03&&f.area<.8&&f.borde<.3;
+const vale=f=>S.fina?f.area>.002&&f.area<.45&&f.borde<.08:f.area>.03&&f.area<.8&&f.borde<.3;
+// Una joya es pequeña: se mira donde la foto se separa del fondo
+function brillos(cnv){const k=160/Math.max(cnv.width,cnv.height),w=cnv.width*k|0,h=cnv.height*k|0,c=mk(w,h),g=c.getContext('2d');g.drawImage(cnv,0,0,w,h);const d=g.getImageData(0,0,w,h).data,b=mk(w,h),q=b.getContext('2d');const z=mk(Math.max(2,w/20|0),Math.max(2,h/20|0));z.getContext('2d').drawImage(c,0,0,z.width,z.height);q.imageSmoothingQuality='high';q.drawImage(z,0,0,w,h);const e=q.getImageData(0,0,w,h).data,v=new Float32Array(w*h);
+ for(let y=4;y<h-4;y++)for(let x=4;x<w-4;x++){const i=(y*w+x)*4;v[y*w+x]=Math.hypot(d[i]-e[i],d[i+1]-e[i+1],d[i+2]-e[i+2])*Math.sin(Math.PI*x/w)*Math.sin(Math.PI*y/h)}
+ const o=[];for(let n=0;n<7;n++){let m=0;for(let i=1;i<v.length;i++)if(v[i]>v[m])m=i;if(v[m]<7)break;const X=m%w,Y=m/w|0;o.push([X/w,Y/h]);for(let i=0;i<v.length;i++)if((i%w-X)**2+((i/w|0)-Y)**2<81)v[i]=0}return o}
 // Busca la prenda sin que nadie la señale
-export async function auto(cnv){await mira(cnv);fase='buscar la prenda';const t=performance.now(),L=[],W=cnv.width,H=cnv.height;
- for(const [a,b] of[[.5,.5],[.35,.4],[.65,.4],[.35,.65],[.65,.65],[.5,.28],[.5,.75]]){const r=(await formas(a*W,b*H)).filter(vale);r.forEach(f=>L.push({...f,de:a+','+b}));await new Promise(q=>setTimeout(q))}
+export async function auto(cnv,fina){await mira(cnv,fina);fase='buscar la prenda';const t=performance.now(),L=[],W=cnv.width,H=cnv.height;
+ for(const [a,b] of fina?brillos(cnv):[[.5,.5],[.35,.4],[.65,.4],[.35,.65],[.65,.65],[.5,.28],[.5,.75]]){const r=(await formas(a*W,b*H)).filter(vale);r.forEach(f=>L.push({...f,de:a+','+b}));await new Promise(q=>setTimeout(q))}
  if(!L.length)throw Error('vacio');
- for(const f of L){const v=new Map();for(const g of L){const i=igual(f,g);if(i>.8)v.set(g.de,Math.max(v.get(g.de)||0,i))}f.nota=[...v.values()].reduce((a,b)=>a+b,0)/7+f.iou*.5-f.borde*1.6+Math.min(f.area,.3)*.8}
+ for(const f of L){const v=new Map();for(const g of L){const i=igual(f,g);if(i>.8)v.set(g.de,Math.max(v.get(g.de)||0,i))}f.nota=[...v.values()].reduce((a,b)=>a+b,0)/7+f.iou*.5-f.borde*1.6+(fina?Math.min(f.area,.08)*2:Math.min(f.area,.3)*.8)}
  L.sort((a,b)=>b.nota-a.nota);S.ms.buscar=performance.now()-t|0;elige(L[0]);return finish()}
 // Con un toque en la prenda
-export async function start(cnv,x,y){await mira(cnv);fase='buscar la prenda';const L=(await formas(x,y)).filter(vale);if(!L.length)throw Error('vacio');
+export async function start(cnv,x,y,fina){await mira(cnv,fina);fase='buscar la prenda';const L=(await formas(x,y)).filter(vale);if(!L.length)throw Error('vacio');
  L.sort((a,b)=>b.iou+Math.min(b.area,.25)-b.borde-(a.iou+Math.min(a.area,.25)-a.borde));elige(L[0],x,y);return finish()}
 // Toque de correccion: add=true "falta esto", false "esto no"
 export async function fix(x,y,add){(add?S.add:S.sub).push([x,y]);return finish()}
@@ -66,7 +70,7 @@ async function finish(){const {cnv,x,y,s}=S,W=cnv.width,H=cnv.height,N=W*H;let t
  let low=new ort.Tensor('float32',S.low,[1,1,256,256]),o;fase='recortar';for(let i=0;i<3;i++){o=await dec.run({image_embeddings:S.emb,point_coords:T(pts.flat().map(v=>v*s),[1,pts.length,2]),point_labels:T(lb,[1,lb.length]),mask_input:low||new ort.Tensor('float32',new Float32Array(65536),[1,1,256,256]),has_mask_input:T([low?1:0],[1]),orig_im_size:T(i<2?[64,64]:[H,W],[2])});low=new ort.Tensor('float32',o.low_res_masks.data.slice(0,65536),[1,1,256,256])}
  S.ms.recortar=performance.now()-t|0;t=performance.now();await new Promise(r=>setTimeout(r,30));
  const md=o.masks.data;S.low=low.data;fase='mejorar la foto';
- if(!CV)return simple(md);
+ if(!CV||S.fina)return simple(md);
  try{
  const r=tidy(()=>{const r1=Math.max(3,Math.round(W*H/1e6*4));
   let b=new CV.Mat(H,W,CV.CV_8U);for(let i=0;i<N;i++)b.data[i]=md[i]>0?255:0;b=keep(b,x,y);

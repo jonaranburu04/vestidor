@@ -1,5 +1,5 @@
 // De la foto a la prenda recortada. Todo ocurre en el móvil.
-import { analizaColor, tipoDe } from './motor.js';
+import { analizaColor, tipoDe, metalDe } from './motor.js';
 const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const ctx = (c) => c.getContext('2d', { willReadFrequently: true });
 let R, listo, tipos, avance = 0; const oyen = new Set();
@@ -13,8 +13,8 @@ export async function abreFoto(blob) {
   const k = Math.min(1, 1280 / Math.max(i.naturalWidth, i.naturalHeight)), c = lienzo(Math.max(1, i.naturalWidth * k | 0), Math.max(1, i.naturalHeight * k | 0)), g = ctx(c); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, c.width, c.height); return c;
 }
 export function gira(c) { const o = lienzo(c.height, c.width), g = ctx(o); g.translate(o.width / 2, o.height / 2); g.rotate(Math.PI / 2); g.drawImage(c, -c.width / 2, -c.height / 2); return o; }
-export const sola = async (c) => { await prepara(); return R.auto(c); };
-export const toca = async (c, x, y) => { await prepara(); return R.start(c, x, y); };
+export const sola = async (c, joya) => { await prepara(); return R.auto(c, !!joya); };
+export const toca = async (c, x, y, joya) => { await prepara(); return R.start(c, x, y, !!joya); };
 export const fase = () => R?.fase || 'descargar';
 export const corrige = (x, y, mas) => R.fix(x, y, mas);
 
@@ -60,8 +60,9 @@ export function forma(c) {
   let p = 0, q = 0; for (let y = 60; y < 92; y++) { const h = hueco(y); if (h > 1 && h < 55) p++; } for (let y = 6; y < 40; y++) if (hueco(y) > 12) q++;
   return { ar: c.width / c.height, piernas: p / 32, asa: q / 34 };
 }
-export async function reconoce(c, entera) {
+export async function reconoce(c, entera, joya) {
   const s = lienzo(90, 90), g = ctx(s); g.drawImage(c, entera ? -30 : 0, entera ? -30 : 0, entera ? 150 : 90, entera ? 150 : 90);
+  if (joya) return { tipo: joya, color: metalDe(g.getImageData(0, 0, 90, 90).data), estampado: false };
   const col = analizaColor(g.getImageData(0, 0, 90, 90).data); let cats = [];
   try { cats = await Promise.race([clasifica(c), new Promise((_, ko) => setTimeout(() => ko(Error('tarda')), 20000))]); } catch (e) { console.warn('Sin reconocimiento:', e.message); }
   const tipo = entera && !cats.length ? 'camiseta' : tipoDe(cats, entera ? { ar: .9, piernas: 0, asa: 0 } : forma(c), col.color);
