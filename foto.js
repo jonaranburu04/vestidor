@@ -6,14 +6,16 @@ let R, listo, tipos, avance = 0; const oyen = new Set();
 export const progreso = (f) => { oyen.add(f); f(avance); return () => oyen.delete(f); };
 const pasa = (v) => { avance = v; oyen.forEach((f) => f(v)); };
 export function prepara() {
-  return listo ||= (async () => { R = await import('./prueba/recorte.js'); await R.init((p) => pasa(p * .9)); pasa(1); })().catch((e) => { listo = null; pasa(0); throw e; });
+  return listo ||= (async () => { R = await import('./recorte.js'); await R.init((p) => pasa(p * .9)); pasa(1); })().catch((e) => { listo = null; pasa(0); throw e; });
 }
 export async function abreFoto(blob) {
   const i = new Image(), u = URL.createObjectURL(blob); i.src = u; try { await i.decode(); } finally { setTimeout(() => URL.revokeObjectURL(u), 4000); }
   const k = Math.min(1, 1280 / Math.max(i.naturalWidth, i.naturalHeight)), c = lienzo(Math.max(1, i.naturalWidth * k | 0), Math.max(1, i.naturalHeight * k | 0)), g = ctx(c); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, c.width, c.height); return c;
 }
 export function gira(c) { const o = lienzo(c.height, c.width), g = ctx(o); g.translate(o.width / 2, o.height / 2); g.rotate(Math.PI / 2); g.drawImage(c, -c.width / 2, -c.height / 2); return o; }
-export const toca = async (c, x, y, tienda) => { await prepara(); return R.start(c, x, y, tienda); };
+export const sola = async (c) => { await prepara(); return R.auto(c); };
+export const toca = async (c, x, y) => { await prepara(); return R.start(c, x, y); };
+export const fase = () => R?.fase || 'descargar';
 export const corrige = (x, y, mas) => R.fix(x, y, mas);
 
 // Fotos de tienda con fondo liso y claro: se quita al momento, sin descargar nada.
@@ -65,4 +67,10 @@ export async function reconoce(c, entera) {
   const tipo = entera && !cats.length ? 'camiseta' : tipoDe(cats, entera ? { ar: .9, piernas: 0, asa: 0 } : forma(c), col.color);
   if (tipo === 'vaquero' && col.color === 'gris') col.color = 'celeste';
   return { ...col, tipo };
+}
+
+// Cuántas veces girar un cuarto de vuelta para que quede de pie: la postura en la que mejor se reconoce.
+const ROPA = /jersey|sweatshirt|cardigan|jean|trench|lab coat|gown|suit/;
+export async function postura(c) {
+  try { const n = []; for (let i = 0, k = c; i < 4; i++, k = gira(k)) n.push((await clasifica(k)).reduce((a, x) => a + (ROPA.test(x.n) ? x.p : 0), 0)); const m = n.indexOf(Math.max(...n)); return m && n[m] > .4 && n[m] - n[0] > .2 ? m : 0; } catch (e) { console.warn('Sin postura:', e.message); return 0; }
 }

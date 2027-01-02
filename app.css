@@ -177,3 +177,4 @@ img.entera { border-radius: 18px; }
 .primera li { display: flex; gap: 14px; align-items: center; font-size: 17px; line-height: 1.35; } .primera li svg { padding: 9px; width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, .18); }
 @media (max-width: 359px) { .ocasiones { gap: 5px; } .ocasiones button { font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01s !important; transition-duration: .01s !important; } .espera i { animation-duration: 2s !important; } }
+.enlace.centro { justify-content: center; text-decoration: underline; text-underline-offset: 4px; }
