@@ -143,7 +143,7 @@ export function combina(a, b) {
 const pide = (t) => t >= 25 ? 1 : t >= 19 ? 1.5 : t >= 12 ? 2.3 : 3;
 const MES = [8, 10, 13, 15, 19, 25, 29, 28, 24, 18, 12, 8];
 export const tempDe = (tiempo) => tiempo ? tiempo.sensacion : MES[new Date().getMonth()];
-const libre = (p) => !p.lavar;
+const libre = (p) => !p.lavar && !p.pend;
 const dist3 = (a, w) => a > w ? (a - w) * .38 : (w - a) * .28;
 const PESO = { 'abajo,arriba': 1, 'abrigo,arriba': .6, 'abajo,abrigo': .45, 'abajo,zapatos': .6, 'bolso,zapatos': .5, 'arriba,bolso': .4, 'arriba,zapatos': .3, 'vestido,zapatos': .8, 'bolso,vestido': .6, 'abrigo,vestido': .8, 'abrigo,zapatos': .3, 'abrigo,bolso': .3, 'accesorio,arriba': .3, 'accesorio,vestido': .3, 'abrigo,accesorio': .3 };
 for (const j of ['anillo', 'pendientes', 'colgante']) for (const [z, k] of [['anillo', .3], ['pendientes', .3], ['colgante', .3], ['arriba', .15], ['vestido', .2], ['bolso', .1]]) if (j !== z) PESO[[j, z].sort().join()] = k;
@@ -197,7 +197,7 @@ export function sorpresa(ps, ctx, azar = Math.random) {
   return c;
 }
 // Todas las prendas de una zona, de la que mejor encaja a la que peor.
-export const candidatas = (ps, z, c, ctx) => { const r = { ...c }; if (z === 'vestido') { delete r.arriba; delete r.abajo; } if (z === 'arriba' || z === 'abajo') delete r.vestido; return ordena(ps.filter((p) => zona(p) === z), (p) => nota({ ...r, [z]: p }, ctx) - (libre(p) ? 0 : 5)).map((x) => x.p); };
+export const candidatas = (ps, z, c, ctx) => { const r = { ...c }; if (z === 'vestido') { delete r.arriba; delete r.abajo; } if (z === 'arriba' || z === 'abajo') delete r.vestido; return ordena(ps.filter((p) => zona(p) === z && !p.pend), (p) => nota({ ...r, [z]: p }, ctx) - (libre(p) ? 0 : 5)).map((x) => x.p); };
 // Cambia una sola prenda según color, tiempo y ocasión. vistas: ids ya enseñados en esta zona.
 export function cambia(ps, z, c, ctx, vistas = []) {
   const actual = c[z]?.id, L = candidatas(ps, z, c, ctx).filter((p) => libre(p) && p.id !== actual);
@@ -208,7 +208,7 @@ export function cambia(ps, z, c, ctx, vistas = []) {
 export function combinaCon(ps, p, n = 4) {
   const z = zona(p), con = { arriba: ['abajo', 'zapatos', 'bolso', 'abrigo'], abajo: ['arriba', 'zapatos', 'bolso', 'abrigo'], vestido: ['zapatos', 'bolso', 'abrigo'], zapatos: ['abajo', 'arriba', 'bolso', 'vestido'], bolso: ['zapatos', 'arriba', 'abrigo', 'abajo'], abrigo: ['arriba', 'abajo', 'zapatos', 'bolso'], accesorio: ['arriba', 'abrigo', 'abajo', 'bolso'] }[z] || [...JOYAS.filter((j) => j !== z), 'vestido', 'arriba', 'bolso'];
   const oc = (q) => q.ocasiones.filter((o) => p.ocasiones.includes(o)).length * .06;
-  const L = con.map((k) => ordena(ps.filter((q) => zona(q) === k && q.id !== p.id), (q) => combina(p, q) + oc(q) + (p.ocasiones.some((o) => q.ocasiones.includes(o)) ? 0 : -1)).filter((x) => x.s > .3).map((x) => x.p)), r = [];
+  const L = con.map((k) => ordena(ps.filter((q) => zona(q) === k && q.id !== p.id && !q.pend), (q) => combina(p, q) + oc(q) + (p.ocasiones.some((o) => q.ocasiones.includes(o)) ? 0 : -1)).filter((x) => x.s > .3).map((x) => x.p)), r = [];
   for (let i = 0; r.length < n && i < 4; i++) for (const l of L) if (l[i] && r.length < n) r.push(l[i]);
   return r;
 }

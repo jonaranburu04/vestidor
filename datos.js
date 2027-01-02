@@ -18,7 +18,7 @@ export const nuevoId = () => Date.now().toString(36) + Math.random().toString(36
 /* Copia de seguridad: una ficha con los datos y detrás todas las fotos seguidas. */
 const MARCA = 'VESTIDOR1';
 export async function copia() {
-  const fotos = [], prendas = (await todo('prendas')).map(({ img, ...p }) => { fotos.push(img); return { ...p, _n: img.size, _t: img.type }; });
+  const fotos = [], prendas = (await todo('prendas')).map(({ img, orig, pend, revisar, intentos, ...p }) => { fotos.push(img); return { ...p, _n: img.size, _t: img.type }; });
   const ficha = new Blob([JSON.stringify({ prendas, armarios: await todo('armarios'), guardados: await todo('guardados'), nombre: await ajuste('nombre') })]);
   return new Blob([MARCA, String(ficha.size).padStart(12, '0'), ficha, ...fotos], { type: 'application/octet-stream' });
 }

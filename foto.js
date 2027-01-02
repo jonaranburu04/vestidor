@@ -2,21 +2,39 @@
 import { analizaColor, tipoDe, metalDe } from './motor.js';
 const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const ctx = (c) => c.getContext('2d', { willReadFrequently: true });
-let R, listo, tipos, avance = 0; const oyen = new Set();
+let W, listo, tipos, avance = 0, num = 0, faseUlt = 'descargar'; const oyen = new Set(), espera = new Map();
 export const progreso = (f) => { oyen.add(f); f(avance); return () => oyen.delete(f); };
 const pasa = (v) => { avance = v; oyen.forEach((f) => f(v)); };
+const nucleos = () => self.crossOriginIsolated && localStorage.hilos !== '1' ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+export const hilos = nucleos;
+function apaga(motivo) { W?.terminate(); W = null; listo = null; for (const q of espera.values()) q.ko(Error(motivo)); espera.clear(); }
+function pide(que, canal, foto, args, tope = 120000) {
+  return new Promise((ok, ko) => {
+    const n = ++num; let t; const vivo = () => { clearTimeout(t); t = setTimeout(() => { if (nucleos() > 1) localStorage.hilos = '1'; apaga('no responde'); }, tope); }; vivo();
+    const fin = (f) => (v) => { clearTimeout(t); espera.delete(n); f(v); }; espera.set(n, { ok: fin(ok), ko: fin(ko), vivo }); W.postMessage({ n, que, canal, foto, args }, foto ? [foto] : []);
+  });
+}
+async function arranca(h) {
+  W = new Worker(new URL('./recorte.js', import.meta.url), { type: 'module' });
+  W.onmessage = ({ data: d }) => { if (d.avance !== undefined) { pasa(d.avance * .9); espera.forEach((q) => q.vivo()); return; } espera.forEach((q) => q.vivo()); const q = espera.get(d.n); if (!q) return; if (d.error) { faseUlt = d.fase; q.ko(Error(d.error)); } else q.ok(d.r); };
+  W.onerror = (e) => { e.preventDefault?.(); apaga(e.message || 'el recorte se ha cerrado'); };
+  await pide('init', '', null, [h], 45000);
+}
+// Varios núcleos a la vez si el móvil deja; si no, con uno.
 export function prepara() {
-  return listo ||= (async () => { R = await import('./recorte.js'); await R.init((p) => pasa(p * .9)); pasa(1); })().catch((e) => { listo = null; pasa(0); throw e; });
+  return listo ||= (async () => { const h = nucleos(); try { await arranca(h); } catch (e) { if (h === 1) throw e; console.warn('Con un solo núcleo:', e.message); W?.terminate(); localStorage.hilos = '1'; const yo = listo; await arranca(1); listo = yo; } pasa(1); clasifica(lienzo(8, 8)).catch(() => {}); })().catch((e) => { listo = null; pasa(0); throw e; });
 }
 export async function abreFoto(blob) {
   const i = new Image(), u = URL.createObjectURL(blob); i.src = u; try { await i.decode(); } finally { setTimeout(() => URL.revokeObjectURL(u), 4000); }
-  const k = Math.min(1, 1280 / Math.max(i.naturalWidth, i.naturalHeight)), c = lienzo(Math.max(1, i.naturalWidth * k | 0), Math.max(1, i.naturalHeight * k | 0)), g = ctx(c); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, c.width, c.height); return c;
+  const k = Math.min(1, 1120 / Math.max(i.naturalWidth, i.naturalHeight)), c = lienzo(Math.max(1, i.naturalWidth * k | 0), Math.max(1, i.naturalHeight * k | 0)), g = ctx(c); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, c.width, c.height); return c;
 }
 export function gira(c) { const o = lienzo(c.height, c.width), g = ctx(o); g.translate(o.width / 2, o.height / 2); g.rotate(Math.PI / 2); g.drawImage(c, -c.width / 2, -c.height / 2); return o; }
-export const sola = async (c, joya) => { await prepara(); return R.auto(c, !!joya); };
-export const toca = async (c, x, y, joya) => { await prepara(); return R.start(c, x, y, !!joya); };
-export const fase = () => R?.fase || 'descargar';
-export const corrige = (x, y, mas) => R.fix(x, y, mas);
+const pasaCanvas = (b) => { const c = lienzo(b.width, b.height); ctx(c).drawImage(b, 0, 0); b.close(); return c; };
+const lienzos = async (p) => { const r = await p; return { ...r, img: pasaCanvas(r.img), overlay: pasaCanvas(r.overlay) }; };
+export const sola = async (c, joya, canal = 'foto') => { await prepara(); return lienzos(pide('auto', canal, await createImageBitmap(c), [!!joya])); };
+export const toca = async (c, x, y, joya) => { await prepara(); return lienzos(pide('start', 'foto', await createImageBitmap(c), [x, y, !!joya])); };
+export const corrige = (x, y, mas) => lienzos(pide('fix', 'foto', null, [x, y, mas]));
+export const fase = () => faseUlt;
 
 // Fotos de tienda con fondo liso y claro: se quita al momento, sin descargar nada.
 export function fondoLiso(c) {
@@ -45,8 +63,8 @@ function recorta(c) {
   const lim = (v) => { let a = v.findIndex((n) => n > 1), b = v.length - 1; while (b > a && v[b] < 2) b--; return [a, b]; }, [x0, x1] = lim(fx), [y0, y1] = lim(fy);
   if (x0 < 0 || y0 < 0) return null; const o = lienzo(x1 - x0 + 1, y1 - y0 + 1); ctx(o).drawImage(c, -x0, -y0); return o;
 }
-export async function aBlob(c, entera) {
-  const k = Math.min(1, 900 / Math.max(c.width, c.height)), o = lienzo(Math.max(1, c.width * k | 0), Math.max(1, c.height * k | 0)), g = ctx(o); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, o.width, o.height);
+export async function aBlob(c, entera, max = 900) {
+  const k = Math.min(1, max / Math.max(c.width, c.height)), o = lienzo(Math.max(1, c.width * k | 0), Math.max(1, c.height * k | 0)), g = ctx(o); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, o.width, o.height);
   const b = await new Promise((r) => o.toBlob(r, entera ? 'image/jpeg' : 'image/webp', .9)); if (!b) throw Error('foto'); return b;
 }
 async function clasifica(c) {
@@ -73,5 +91,5 @@ export async function reconoce(c, entera, joya) {
 // Cuántas veces girar un cuarto de vuelta para que quede de pie: la postura en la que mejor se reconoce.
 const ROPA = /jersey|sweatshirt|cardigan|jean|trench|lab coat|gown|suit/;
 export async function postura(c) {
-  try { const n = []; for (let i = 0, k = c; i < 4; i++, k = gira(k)) n.push((await clasifica(k)).reduce((a, x) => a + (ROPA.test(x.n) ? x.p : 0), 0)); const m = n.indexOf(Math.max(...n)); return m && n[m] > .4 && n[m] - n[0] > .2 ? m : 0; } catch (e) { console.warn('Sin postura:', e.message); return 0; }
+  try { const n = []; for (let i = 0, k = c; i < 4; i++, k = gira(k)) { n.push((await clasifica(k)).reduce((a, x) => a + (ROPA.test(x.n) ? x.p : 0), 0)); if (!i && n[0] > .5) return 0; } const m = n.indexOf(Math.max(...n)); return m && n[m] > .4 && n[m] - n[0] > .2 ? m : 0; } catch (e) { console.warn('Sin postura:', e.message); return 0; }
 }
