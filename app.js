@@ -91,11 +91,12 @@ function textoTiempo() {
   return `${ic(S.tiempo.icono, 18)}${Math.round(S.tiempo.grados)}° ${esc(S.tiempo.texto)}`;
 }
 const saludo = (c) => `<div class="saludo${S.nombre.length > 8 ? ' largo' : ''}"><h1>Hola,<br>${esc(S.nombre)}</h1><button class="tiempo" data-a="ciudad">${textoTiempo()}</button>${c ? `<button class="otro" data-a="otro">Otro conjunto ${ic('cambia', 17, 2)}</button>` : ''}</div>`;
+const GIRO = '<span class="girando"><i></i></span>';
 const cofre = (L) => `<button class="cofre" data-a="joyero"><span><b>Joyero</b><small>${L.length ? (L.length === 1 ? '1 joya' : L.length + ' joyas') : 'Anillos, pendientes y colgantes'}</small></span><span class="cofrehuecos">${[0, 1, 2].map((i) => `<i>${L[i] ? img(L[i]) : ''}</i>`).join('')}</span></button>`;
 const VISTAS = {
   joyero() {
     const L = mias().filter(esJoya).sort((a, b) => b.creada - a.creada);
-    return `<header class="titulo azul"><button class="redondo" data-a="atras" aria-label="Volver">${ic('izq')}</button><div><h1>Joyero</h1><p>${esc(armario().nombre)}</p></div></header><div class="bandejas">${JOYAS.map((z) => { const J = L.filter((p) => zona(p) === z); return `<section><h2>${ZONAS[z]}</h2><div class="bandeja">${J.map((p) => `<button data-a="prenda" data-id="${esc(p.id)}" aria-label="${esc(p.nombre)}">${img(p)}</button>`).join('')}<button class="nuevo" data-a="masJoya" data-t="${z}" aria-label="Añadir ${ZONAS[z].toLowerCase()}">${ic('mas', 24, 1.8)}</button>${'<i></i>'.repeat((3 - (J.length + 1) % 3) % 3)}</div></section>`; }).join('')}</div><div class="pie" style="height:calc(24px + var(--abajo))"></div>`;
+    return `<header class="titulo azul"><button class="redondo" data-a="atras" aria-label="Volver">${ic('izq')}</button><div><h1>Joyero</h1><p>${esc(armario().nombre)}</p></div></header><div class="bandejas">${JOYAS.map((z) => { const J = L.filter((p) => zona(p) === z); return `<section><h2>${ZONAS[z]}</h2><div class="bandeja">${J.map((p) => `<button data-a="prenda" data-id="${esc(p.id)}" aria-label="${esc(p.nombre)}">${img(p)}${p.pend ? GIRO : p.revisar ? '<span class="marca nueva">Revisar</span>' : ''}</button>`).join('')}<button class="nuevo" data-a="masJoya" data-t="${z}" aria-label="Añadir ${ZONAS[z].toLowerCase()}">${ic('mas', 24, 1.8)}</button>${'<i></i>'.repeat((3 - (J.length + 1) % 3) % 3)}</div></section>`; }).join('')}</div><div class="pie" style="height:calc(24px + var(--abajo))"></div>`;
   },
   conjuntos() {
     const c = conjunto(), ps = mias(), g = c && guardado(c);
@@ -114,14 +115,14 @@ const VISTAS = {
     const todas = mias().sort((a, b) => b.creada - a.creada), ps = todas.filter((p) => !esJoya(p)), jo = todas.filter(esJoya), zs = Object.keys(ZONAS).filter((z) => ps.some((p) => zona(p) === z)); if (S.filtro !== 'todo' && !zs.includes(S.filtro)) S.filtro = 'todo';
     const L = S.filtro === 'todo' ? ps : ps.filter((p) => zona(p) === S.filtro);
     return `<header class="cabeza azul"><div><p>El Vestidor de ${esc(S.nombre)}</p><button class="armario" data-a="armarios" aria-label="Cambiar de armario, ahora ${esc(armario().nombre)}"><span>${esc(armario().nombre)}</span>${ic('baja', 20, 2)}</button></div><button class="redondo" data-a="ajustes" aria-label="Ajustes">${ic('ajustes')}</button></header>
-${zs.length ? `<div class="filtros" role="group" aria-label="Tipo de prenda">${['todo', ...zs].map((z) => `<button data-a="filtro" data-z="${z}" aria-pressed="${S.filtro === z}">${z === 'todo' ? 'Todo' : ZONAS[z]}</button>`).join('')}</div><div class="rejilla">${S.filtro === 'todo' ? cofre(jo) : ''}${L.map((p) => `<button class="tarjeta${p.lavar ? ' lavando' : ''}" data-a="prenda" data-id="${esc(p.id)}"><span class="foto">${img(p)}</span>${p.lavar ? '<span class="marca">Para lavar</span>' : ''}<b>${esc(p.nombre)}</b></button>`).join('')}</div>` : `<div class="nada"><h2>Aquí irá tu ropa</h2><p>Haz una foto a una prenda y la guardo sin el fondo.</p><button class="boton" data-a="mas">Añadir la primera</button></div><div class="rejilla">${cofre(jo)}</div>`}<div class="pie" style="height:calc(var(--barra) + 50px)"></div>${barra()}`;
+${zs.length ? `<div class="filtros" role="group" aria-label="Tipo de prenda">${['todo', ...zs].map((z) => `<button data-a="filtro" data-z="${z}" aria-pressed="${S.filtro === z}">${z === 'todo' ? 'Todo' : ZONAS[z]}</button>`).join('')}</div><div class="rejilla">${S.filtro === 'todo' ? cofre(jo) : ''}${L.map((p) => `<button class="tarjeta${p.lavar ? ' lavando' : ''}" data-a="prenda" data-id="${esc(p.id)}"><span class="foto">${img(p)}</span>${p.pend ? GIRO : p.revisar ? '<span class="marca nueva">Revisar</span>' : p.lavar ? '<span class="marca">Para lavar</span>' : ''}<b>${esc(p.nombre)}</b></button>`).join('')}</div>` : `<div class="nada"><h2>Aquí irá tu ropa</h2><p>Haz una foto a una prenda y la guardo sin el fondo.</p><button class="boton" data-a="mas">Añadir la primera</button></div><div class="rejilla">${cofre(jo)}</div>`}<div class="pie" style="height:calc(var(--barra) + 50px)"></div>${barra()}`;
   },
   prenda() {
     const p = prenda(N.id); if (!p) return ''; const con = M.combinaCon(S.prendas.filter((q) => q.armario === p.armario), p);
     return `<section class="grande azul"><div class="tope"><button class="redondo blanco" data-a="atras" aria-label="Volver">${ic('izq')}</button><button class="redondo blanco" data-a="edita" aria-label="Editar">${ic('lapiz')}</button></div>${img(p, p.nombre)}</section><div class="cuerpo"><div><h1>${esc(p.nombre)}</h1><p>${esc(p.ocasiones.join(', ') || 'Sin ocasión')}</p></div>
 ${con.length ? `<div><h2>Combina con</h2><div class="cuatro">${con.map((q) => `<button data-a="prenda" data-id="${esc(q.id)}" aria-label="${esc(q.nombre)}">${img(q)}</button>`).join('')}</div></div>` : ''}
 ${esJoya(p) ? '' : `<button class="interruptor" role="switch" aria-checked="${!!p.lavar}" data-a="lavar">${ic('lavar', 24)}<span>Está para lavar<small>No saldrá en los conjuntos. Vuelve sola a los 4 días.</small></span><i></i></button>`}
-${p.entera ? '<button class="boton durazno" data-a="quitaFondo">Quitar el fondo</button>' : ''}<div class="par"><button class="boton linea" data-a="otraFoto">Cambiar foto</button><button class="boton" data-a="conEsta">Hacer conjunto</button></div></div>`;
+${p.revisar ? `<div class="revisa"><h2>${p.entera ? 'No he podido quitarle el fondo' : '¿Ha quedado bien?'}</h2><div class="par"><button class="boton linea" data-a="retoca">${p.entera ? 'Volver a probar' : 'Retocar'}</button><button class="boton" data-a="visto">${p.entera ? 'Dejarla así' : 'Sí, está bien'}</button></div></div>` : ''}${p.entera && !p.revisar ? '<button class="boton durazno" data-a="quitaFondo">Quitar el fondo</button>' : ''}<div class="par"><button class="boton linea" data-a="otraFoto">Cambiar foto</button><button class="boton" data-a="conEsta">Hacer conjunto</button></div></div>`;
   },
   guardados() {
     const L = S.guardados.filter((g) => Object.values(g.ids).some(prenda)).sort((a, b) => b.creado - a.creado);
@@ -157,7 +158,7 @@ const PUESTA = { foto: dibujaFoto };
 const grupos = () => { const de = (...z) => Object.entries(TIPOS).filter((t) => z.includes(t[1].z)), j = ['joyas', 'Joyas', de(...JOYAS)]; if (!E.todos) return [esJoya(E) ? j : ['', '', de(TIPOS[E.tipo].z)]]; return [...Object.entries(ZONAS).filter(([z]) => !JOYAS.includes(z)).map(([z, n]) => [z, n, de(z)]), j]; };
 const opcion = (a, i, t, s, x = '') => `<button class="opcion" data-a="${a}" ${x}>${ic(i, 24)}<span>${t}${s ? `<small>${s}</small>` : ''}</span></button>`;
 const HOJAS = {
-  mas: () => `<h2>${N.para ? 'Cambiar foto' : N.joya ? 'Añadir ' + { anillo: 'un anillo', pendientes: 'unos pendientes', colgante: 'un colgante' }[N.joya] : 'Añadir prenda'}</h2><p>${N.para ? 'Conserva su nombre y sus datos.' : N.joya ? 'Ponla sobre un papel liso que contraste, de cerca y con buena luz.' : `Se guarda en ${esc(armario().nombre)}, recortada y sin fondo.`}</p>${opcion('camara', 'camara', 'Hacer una foto', N.joya ? 'De cerca y sin sombras' : 'Entera, con margen y luz de día')}${opcion('galeria', 'galeria', 'Elegir de la galería', 'Tuya o de la web de la tienda')}`,
+  mas: () => `<h2>${N.para ? 'Cambiar foto' : N.joya ? 'Añadir ' + { anillo: 'un anillo', pendientes: 'unos pendientes', colgante: 'un colgante' }[N.joya] : 'Añadir prenda'}</h2><p>${N.para ? 'Conserva su nombre y sus datos.' : N.joya ? 'Ponla sobre un papel liso que contraste, de cerca y con buena luz.' : `Se guarda en ${esc(armario().nombre)}, recortada y sin fondo.`}</p>${opcion('camara', 'camara', 'Hacer una foto', N.joya ? 'De cerca y sin sombras' : 'Entera, con margen y luz de día')}${opcion('galeria', 'galeria', 'Elegir de la galería', N.para ? 'Tuya o de la web de la tienda' : 'Puedes elegir varias a la vez')}`,
   armarios: () => `<h2>Mis armarios</h2><p>Los conjuntos salen del armario elegido.</p>${S.armarios.map((a) => { const n = S.prendas.filter((p) => p.armario === a.id).length; return `<div class="linea2">${opcion('ponArmario', 'armario', esc(a.nombre), n === 1 ? '1 prenda' : n + ' prendas', `data-id="${esc(a.id)}" aria-pressed="${a.id === S.arm}"`)}<button class="redondo" data-a="nombraArmario" data-id="${esc(a.id)}" aria-label="Editar ${esc(a.nombre)}">${ic('lapiz')}</button></div>`; }).join('')}<button class="opcion sola" data-a="nuevoArmario">${ic('mas', 24, 2)}<span>Añadir armario</span></button>`,
   unArmario: () => { const a = S.armarios.find((x) => x.id === N.arm); return `<h2>${a ? 'Editar armario' : 'Nuevo armario'}</h2><form id="fArmario" style="display:grid;gap:12px"><label><span class="campo">Nombre</span><input class="texto" name="a" required maxlength="24" autocomplete="off" placeholder="Casa de mis padres" value="${esc(a?.nombre)}"></label><button class="boton">${a ? 'Guardar' : 'Añadir'}</button></form>${a && S.armarios.length > 1 ? '<button class="peligro" data-a="borraArmario">Eliminar armario</button>' : ''}`; },
   elige() {
@@ -182,7 +183,7 @@ async function empiezaFoto(blob, para, joya = para && esJoya(prenda(para)) ? pre
   let liso; try { liso = F.fondoLiso(X.lona); } catch (e) { console.warn(e); }
   if (liso) Object.assign(X, { estado: 'previa', base: liso, sale: liso, ayuda: 'La foto que has elegido:' });
   N.v === 'foto' ? pinta() : ir({ v: 'foto' });
-  if (!liso) return recorta(() => F.sola(X.lona, joya));
+  const lona = X.lona; if (!liso) return recorta(() => F.sola(lona, joya));
 }
 function dibujaFoto() {
   const c = $('#lona'), k = $('#capa'); c.width = X.lona.width; c.height = X.lona.height; c.getContext('2d').drawImage(X.lona, 0, 0);
@@ -196,24 +197,49 @@ function tocaFoto(e) {
   return recorta(() => m ? F.corrige(x, y, m === 'si') : F.toca(c, x, y, X.joya));
 }
 const gira4 = (c, n) => { for (let i = 0; i < n % 4; i++) c = F.gira(c); return c; };
-const apunta = (d) => { S.diag = `${d}\nVersión 3 · ${new Date().toLocaleString('es-ES')}\n${navigator.userAgent}\nMemoria: ${navigator.deviceMemory || '?'} GB`; B.ponAjuste('diag', S.diag).catch(() => {}); };
+const apunta = (d) => { S.diag = `${d}\nVersión 4 · ${F.hilos()} núcleos · ${new Date().toLocaleString('es-ES')}\n${navigator.userAgent}\nMemoria: ${navigator.deviceMemory || '?'} GB`; B.ponAjuste('diag', S.diag).catch(() => {}); };
 async function recorta(fn) {
-  const yo = X, t0 = Date.now(); yo.ocupada = true; yo.fallo = false; if (N.v !== 'foto') return;
-  $('#area').insertAdjacentHTML('beforeend', '<div class="espera" role="status"><i></i><span></span></div>'); $$('.cuerpo .boton').forEach((b) => { b.disabled = true; }); $('#area').scrollIntoView({ block: 'nearest' });
+  const yo = X, t0 = Date.now(), suelta = !yo.para && !yo.modo; yo.ocupada = true; yo.fallo = false; if (N.v !== 'foto') return;
+  $('#area').insertAdjacentHTML('beforeend', '<div class="espera" role="status"><i></i><span></span>' + (suelta ? '<button class="boton durazno" data-a="sigue">Añadir otra mientras tanto</button>' : '') + '</div>'); $$('.cuerpo .boton:not([data-a=sigue])').forEach((b) => { b.disabled = true; }); $('#area').scrollIntoView({ block: 'nearest' });
   const t = (s) => { const q = $('.espera span'); if (q) q.textContent = s; }, para = F.progreso((v) => t(v < .9 ? `Preparando el recorte, solo la primera vez… ${Math.round(v * 100)} %` : 'Quitando el fondo… Puede tardar un poco.'));
   try {
     await B.ponAjuste('borrador', { blob: yo.blob, para: yo.para, joya: yo.joya }).catch(() => {});
-    await F.prepara(); await new Promise((q) => setTimeout(q, 80)); if (X !== yo) return;
-    const o = await fn(); if (!yo.fix && !yo.joya) yo.giros = await Promise.race([F.postura(o.img), new Promise((q) => setTimeout(() => q(0), 12000))]); apunta(`Recorte bien en ${((Date.now() - t0) / 1e3).toFixed(1)} s${o.simple ? ', sin mejorar la foto' : ''}: ${Object.entries(o.ms).map(([k, v]) => `${k} ${(v / 1e3).toFixed(1)}`).join(', ')}`);
+    await F.prepara(); if (X !== yo && !yo.cola) return;
+    const o = await fn(); if (yo.cola) return void await termina(yo.cola, o.img); if (!yo.fix && !yo.joya) yo.giros = await Promise.race([F.postura(o.img), new Promise((q) => setTimeout(() => q(0), 12000))]); apunta(`Recorte bien en ${((Date.now() - t0) / 1e3).toFixed(1)} s${o.simple ? ', sin mejorar la foto' : ''}: ${Object.entries(o.ms).map(([k, v]) => `${k} ${(v / 1e3).toFixed(1)}`).join(', ')}`);
     Object.assign(yo, { estado: 'previa', fix: true, modo: null, base: o.img, sale: gira4(o.img, yo.giros), capa: o.overlay, ayuda: 'Lo que se ve tapado es lo que quito.' });
   } catch (err) {
-    console.error(err); const vacio = err.message === 'vacio'; apunta(`Fallo al ${F.fase()}: ${err.message || err}`);
+    console.error(err); if (yo.cola) return void await termina(yo.cola, null).catch(falla); const vacio = err.message === 'vacio'; apunta(`Fallo al ${F.fase()}: ${err.message || err}`);
     yo.ayuda = vacio ? 'No distingo bien la prenda. Tócala con el dedo.' : 'No he podido quitar el fondo. Toca la prenda para intentarlo otra vez.'; yo.fallo = !vacio; yo.modo = null;
-  } finally { para(); yo.ocupada = false; B.quita('ajustes', 'borrador').catch(() => {}); if (X === yo && N.v === 'foto') { pinta(); scrollTo(0, 0); } }
+  } finally { para(); yo.ocupada = false; if (yo.cola) procesa(); B.quita('ajustes', 'borrador').catch(() => {}); if (X === yo && N.v === 'foto') { pinta(); scrollTo(0, 0); } }
+}
+/* Cola: las prendas se guardan ya con su foto y el fondo se les quita de una en una, mientras ella sigue. */
+const encurso = new Set(); let trabajando = false, hechas = 0;
+async function encola(blob, joya, mia) {
+  const lona = await F.abreFoto(blob), img = await F.aBlob(lona, true, 1120), tipo = joya || 'otro';
+  const p = { id: B.nuevoId(), tipo, color: 'gris', estampado: false, nombre: 'Quitando el fondo…', ocasiones: [], abriga: 0, armario: S.arm, creada: Date.now(), lavar: 0, img, orig: img, entera: true, pend: 1, intentos: 0 };
+  if (mia) encurso.add(p.id); await B.pon('prendas', p); S.prendas.push(p); return p;
+}
+async function termina(id, sale) {
+  const p = prenda(id); encurso.delete(id); if (!p) return; const joya = esJoya(p) ? p.tipo : undefined; let c = sale;
+  if (c && !joya) c = gira4(c, await F.postura(c)); const r = await F.reconoce(c || await F.abreFoto(p.orig), !c, joya);
+  Object.assign(p, r, { nombre: M.nombre(r.tipo, r.color, r.estampado), ocasiones: [...TIPOS[r.tipo].o], abriga: TIPOS[r.tipo].a, entera: !c, pend: 0, revisar: 1 }); if (c) p.img = await F.aBlob(c);
+  await B.pon('prendas', p); hechas++; refresca();
+}
+const refresca = () => { if (!N.h && ['armario', 'joyero'].includes(N.v)) { const y = scrollY, q = $('.filtros')?.scrollLeft; pinta(); scrollTo(0, y); if (q) $('.filtros').scrollLeft = q; } };
+async function procesa() {
+  if (trabajando) return; trabajando = true;
+  try {
+    for (let p; (p = S.prendas.find((x) => x.pend && !encurso.has(x.id)));) {
+      let sale = null; encurso.add(p.id);
+      try { if (++p.intentos < 3) { await B.pon('prendas', p); const l = await F.abreFoto(p.orig); sale = F.fondoLiso(l) || (await F.sola(l, esJoya(p), 'cola')).img; } } catch (e) { console.error(e); apunta(`Fallo en la cola al ${F.fase()}: ${e.message}`); }
+      await termina(p.id, sale);
+    }
+    if (hechas && !encurso.size) { avisa(hechas === 1 ? 'Prenda lista. Échale un vistazo en el armario.' : `${hechas} prendas listas. Échales un vistazo en el armario.`, 4500); hechas = 0; }
+  } catch (e) { falla(e); } finally { trabajando = false; }
 }
 async function aFicha(entera) {
   const c = entera ? X.lona : X.sale, blob = await F.aBlob(c, entera);
-  if (X.para) { const p = prenda(X.para), antes = p.entera; Object.assign(p, { img: blob, entera: !!entera }); if (antes && !entera) { const auto = p.nombre === M.nombre(p.tipo, p.color, p.estampado), r = await F.reconoce(c, false, X.joya); if (auto) Object.assign(p, r, { nombre: M.nombre(r.tipo, r.color, r.estampado), ocasiones: [...TIPOS[r.tipo].o], abriga: TIPOS[r.tipo].a }); } await B.pon('prendas', p); X = null; await atras(); pinta(); return avisa('Foto cambiada'); }
+  if (X.para) { const p = prenda(X.para), antes = p.entera; Object.assign(p, { img: blob, entera: !!entera, revisar: 0 }); delete p.orig; if (antes && !entera) { const auto = p.nombre === M.nombre(p.tipo, p.color, p.estampado), r = await F.reconoce(c, false, X.joya); if (auto) Object.assign(p, r, { nombre: M.nombre(r.tipo, r.color, r.estampado), ocasiones: [...TIPOS[r.tipo].o], abriga: TIPOS[r.tipo].a }); } await B.pon('prendas', p); X = null; await atras(); pinta(); return avisa('Foto cambiada'); }
   if (!X.joya) avisa('Mirando qué prenda es…', 20000); const r = await F.reconoce(c, entera, X.joya); calla();
   E = { nueva: true, img: blob, entera: !!entera, url: URL.createObjectURL(blob), ...r, armario: S.arm, ocasiones: [...TIPOS[r.tipo].o], abriga: TIPOS[r.tipo].a, nombre: M.nombre(r.tipo, r.color, r.estampado) }; ir({ v: 'ficha' });
 }
@@ -250,8 +276,8 @@ const lava = (p, si) => { p.lavar = si ? Date.now() : 0; return B.pon('prendas',
 let archivoCopia, puente;
 const A = {
   tab: (d) => { if (N.v === d.v) return scrollTo({ top: 0, behavior: 'smooth' }); cambiaA({ v: d.v }); }, atras: () => atras(), cierra: () => atras(),
-  joyero: () => ir({ v: 'joyero' }), masJoya: (d) => hoja('mas', { joya: d.t }),
-  mas: () => hoja('mas'), armarios: () => hoja('armarios'), ajustes: () => hoja('ajustes'), guardados: () => ir({ v: 'guardados' }),
+  joyero: () => ir({ v: 'joyero' }), masJoya: (d) => F.prepara().catch(() => {}) && hoja('mas', { joya: d.t }),
+  mas: () => { F.prepara().catch(() => {}); hoja('mas'); }, armarios: () => hoja('armarios'), ajustes: () => hoja('ajustes'), guardados: () => ir({ v: 'guardados' }),
   ciudad: () => hoja('ciudad'), verNombre: () => hoja('nombre'),
   filtro: (d) => { S.filtro = d.z; const q = $('.filtros').scrollLeft; pinta(); $('.filtros').scrollLeft = q; if (scrollY > 90) scrollTo(0, 90); },
   ocasion: (d) => { if (S.ocas === d.o) return A.otro(); S.ocas = d.o; B.ponAjuste('ocas', d.o); pinta(); const c = conjunto(); if (c) { llega(Object.keys(c)); avisaFalta(c); } },
@@ -268,7 +294,10 @@ const A = {
   sinEsto: async () => { const c = { ...conjunto() }; delete c[N.z]; await atras(); estrena(c, []); },
   guarda: async () => { const c = conjunto(), g = guardado(c); if (g) { await B.quita('guardados', g.id); S.guardados = S.guardados.filter((x) => x !== g); } else { const n = { id: B.nuevoId(), ids: ids(c), armario: S.arm, ocasion: S.ocas, creado: Date.now() }; await B.pon('guardados', n); S.guardados.push(n); avisa('Conjunto guardado'); } pinta(); },
   ponte: async (d) => { const g = S.guardados.find((x) => x.id === d.id), c = Object.fromEntries(Object.entries(g.ids).map(([z, id]) => [z, prenda(id)]).filter((x) => x[1])); if (S.armarios.some((a) => a.id === g.armario)) S.arm = g.armario; S.ocas = g.ocasion; const faltan = Object.values(c).filter((p) => p.lavar || p.armario !== S.arm); await B.ponAjuste('arm', S.arm); await B.ponAjuste('ocas', S.ocas); await atras(); if (N.v !== 'conjuntos') cambiaA({ v: 'conjuntos' }); conjunto(); fijaHoy(c); pinta(); if (faltan.length) avisa(`${faltan[0].nombre} no está disponible y la he cambiado.`, 4200); },
-  prenda: (d) => N.v === 'prenda' ? cambiaA({ v: 'prenda', id: d.id }) : ir({ v: 'prenda', id: d.id }),
+  visto: async () => { const p = prenda(N.id); delete p.orig; p.revisar = 0; await B.pon('prendas', p); await atras(); },
+  retoca: () => { const p = prenda(N.id); return empiezaFoto(p.orig || p.img, p.id); },
+  sigue: async () => { const yo = X; if (!yo?.ocupada || yo.va) return; yo.va = true; const p = await encola(yo.blob, yo.joya, true); yo.cola = p.id; await B.quita('ajustes', 'borrador').catch(() => {}); if (!yo.ocupada) encurso.delete(p.id); X = null; await atras(); if (!['armario', 'joyero'].includes(N.v)) cambiaA({ v: 'armario' }); avisa('Sigue con otra. Te aviso cuando esté.'); procesa(); },
+  prenda: (d) => prenda(d.id)?.pend ? avisa('Todavía le estoy quitando el fondo') : N.v === 'prenda' ? cambiaA({ v: 'prenda', id: d.id }) : ir({ v: 'prenda', id: d.id }),
   lavar: async () => { const p = prenda(N.id); await lava(p, !p.lavar); const y = scrollY; pinta(); scrollTo(0, y); },
   quitaFondo: () => { const p = prenda(N.id); return empiezaFoto(p.img, p.id); },
   otraFoto: () => hoja('mas', { para: N.id }),
@@ -320,7 +349,7 @@ document.addEventListener('submit', (e) => {
     }
   })().catch(falla);
 });
-for (const id of ['camara', 'galeria']) $('#' + id).onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; const para = N.v === 'foto' ? X?.para : N.para, joya = N.v === 'foto' ? X?.joya : N.joya; if (N.h) await atras(); await empiezaFoto(f, para, joya); };
+for (const id of ['camara', 'galeria']) $('#' + id).onchange = async (e) => { const fs = [...e.target.files], f = fs[0]; e.target.value = ''; if (!f) return; const para = N.v === 'foto' ? X?.para : N.para, joya = N.v === 'foto' ? X?.joya : N.joya; if (N.h) await atras(); if (fs.length > 1 && !para) { if (N.v === 'foto') { X = null; await atras(); } if (!['armario', 'joyero'].includes(N.v)) cambiaA({ v: 'armario' }); let n = 0; for (const q of fs) try { await encola(q, joya); n++; refresca(); } catch (x) { console.error(x); if (x.name === 'QuotaExceededError') { falla(x); break; } } avisa(n ? `${n} fotos en marcha. Puedes seguir a lo tuyo.` : 'No puedo abrir esas fotos.'); return procesa(); } await empiezaFoto(f, para, joya); };
 $('#archivo').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; avisa('Recuperando…', 60000); try { const n = await B.restaura(f, (p) => TIPOS[p.tipo] && COLORES[p.color] && Array.isArray(p.ocasiones) && typeof p.id === 'string'); await carga(); if (N.h) await atras(); pinta(); avisa(n === 1 ? '1 prenda recuperada' : `${n} prendas recuperadas`); } catch (x) { console.error(x); avisa(x.message === 'incompleta' ? 'Esa copia está incompleta. Prueba con otra.' : 'Ese archivo no es una copia del vestidor.'); } };
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); puente = e; P.pide = true; if (N.v === 'primera') pinta(); });
 
@@ -344,10 +373,10 @@ async function muestra() {
   const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   Object.assign(P, { ios, paso: !app && !MUESTRA && (ios || /Android/.test(ua)) && !await B.ajuste('sinInstalar') ? 'instala' : 'nombre' });
   cambiaA({ v: P.paso === 'instala' || !S.armarios.length ? 'primera' : 'conjuntos' });
-  if (N.v === 'conjuntos') { if (await B.ajuste('borrador')) hoja('borrador'); miraTiempo(); }
+  if (N.v === 'conjuntos') { if (await B.ajuste('borrador')) hoja('borrador'); miraTiempo(); setTimeout(procesa, 1500); }
   if ('serviceWorker' in navigator) {
     const habia = !!navigator.serviceWorker.controller, t0 = Date.now(); let ya = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia && !ya && Date.now() - t0 < 15000 && !N.h && ['conjuntos', 'armario'].includes(N.v)) { ya = true; location.reload(); } });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if ((habia || (!self.crossOriginIsolated && !sessionStorage.nucleos)) && !ya && !X && !document.activeElement?.matches('input') && Date.now() - t0 < 15000 && !N.h && ['conjuntos', 'armario', 'primera'].includes(N.v)) { ya = true; sessionStorage.nucleos = 1; location.reload(); } });
     const r = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch((e) => console.warn(e));
     document.addEventListener('visibilitychange', () => { if (document.hidden) return; r?.update().catch(() => {}); if (S.armarios.length) { if (S.hoy?.fecha !== dia() && N.v === 'conjuntos' && !N.h) { S.ocas ||= 'Diario'; pinta(); } miraTiempo(); } });
   }
