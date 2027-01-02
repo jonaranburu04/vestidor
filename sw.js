@@ -1,7 +1,7 @@
 // Cada vez que se cambie algo de la app hay que subir este número: así llega sola a los móviles.
-const VERSION = '1';
+const VERSION = '2';
 const APP = 'app-' + VERSION, IA = 'ia-1';
-const FIJOS = ['./', 'app.css', 'app.js', 'motor.js', 'datos.js', 'foto.js', 'prueba/recorte.js', 'manifest.webmanifest', 'fuente/instrument-sans.woff2', 'iconos/180.png', 'iconos/192.png'];
+const FIJOS = ['./', 'app.css', 'app.js', 'motor.js', 'datos.js', 'foto.js', 'recorte.js', 'manifest.webmanifest', 'fuente/instrument-sans.woff2', 'iconos/180.png', 'iconos/192.png'];
 const raiz = new URL('./', location).href;
 self.addEventListener('install', (e) => e.waitUntil(caches.open(APP).then((c) => c.addAll(FIJOS.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((n) => n !== APP && n !== IA).map((n) => caches.delete(n)))).then(() => self.clients.claim())));

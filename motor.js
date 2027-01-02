@@ -110,7 +110,7 @@ export function tipoDe(cats, { ar, piernas, asa }, color) {
   else if (ar < .5) { mas(.3, 'vestido'); mas(.1, 'abrigo'); mas(-.4, 'camiseta', 'top', 'camisa', 'jersey', 'sudadera', 'cardigan', 'chaqueta', ...pie, 'vaquero', 'short'); }
   else if (ar < .68) { mas(.25, 'falda'); mas(.1, 'vestido', 'abrigo'); mas(-.3, 'camiseta', 'camisa', 'jersey', 'cardigan', 'vaquero', 'pantalon'); }
   else { mas(-.5, 'vestido', 'pantalon', 'vaquero', 'mallas'); mas(-.3, 'falda'); mas(.08, 'camiseta', 'camisa', 'jersey'); }
-  if (asa > .25 && ar > .5) { mas(.35, 'bolso'); mas(-.3, ...torso); }
+  if (asa > .25 && ar > .5 && ar < 1.5) { mas(.35, 'bolso'); mas(-.3, ...torso); }
   if (ar > 1.3) { mas(-.5, ...torso, ...bajo); mas(.1, 'zapatos', 'zapatillas'); }
   return Object.entries(s).sort((a, b) => b[1] - a[1])[0][0];
 }
