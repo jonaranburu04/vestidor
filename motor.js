@@ -1,6 +1,8 @@
 // Lógica del vestidor: colores, tipos de prenda y conjuntos. Sin pantalla ni red.
 export const OCASIONES = ['Diario', 'Trabajo', 'Cena', 'Fiesta', 'Deporte'];
-export const ZONAS = { arriba: 'Arriba', abajo: 'Abajo', vestido: 'Vestidos', abrigo: 'Abrigos', zapatos: 'Zapatos', bolso: 'Bolsos', accesorio: 'Accesorios' };
+export const ZONAS = { arriba: 'Arriba', abajo: 'Abajo', vestido: 'Vestidos', abrigo: 'Abrigos', zapatos: 'Zapatos', bolso: 'Bolsos', accesorio: 'Accesorios', anillo: 'Anillos', pendientes: 'Pendientes', colgante: 'Colgantes' };
+export const JOYAS = ['anillo', 'pendientes', 'colgante'];
+export const esJoya = (p) => JOYAS.includes(TIPOS[p.tipo].z);
 const D = 'Diario', T = 'Trabajo', C = 'Cena', F = 'Fiesta', P = 'Deporte';
 // n: nombre, z: zona, g: género, p: plural, a: abriga (1 fresca, 2 entretiempo, 3 abrigada), o: ocasiones
 export const TIPOS = {
@@ -30,7 +32,10 @@ export const TIPOS = {
   bufanda: { n: 'Bufanda', z: 'accesorio', g: 'f', a: 3, o: [D, T, C] },
   gorro: { n: 'Gorro', z: 'accesorio', g: 'm', a: 3, o: [D, P] },
   cinturon: { n: 'Cinturón', z: 'accesorio', g: 'm', a: 0, o: [D, T, C] },
-  joya: { n: 'Joya', z: 'accesorio', g: 'f', a: 0, o: [T, C, F] },
+  anillo: { n: 'Anillo', z: 'anillo', g: 'm', a: 0, o: [D, T, C, F] },
+  pendientes: { n: 'Pendientes', z: 'pendientes', g: 'm', p: 1, a: 0, o: [D, T, C, F] },
+  colgante: { n: 'Colgante', z: 'colgante', g: 'm', a: 0, o: [D, T, C, F] },
+  joya: { n: 'Otra joya', z: 'accesorio', g: 'f', a: 0, o: [T, C, F] },
   otro: { n: 'Otra cosa', z: 'accesorio', g: 'f', a: 0, o: [D] },
 };
 // m/f/pl: cómo se escribe el color. neu: combina con todo.
@@ -52,6 +57,8 @@ export const COLORES = {
   rosa: { h: '#e7a9b6', m: 'rosa', f: 'rosa', s: 'rosas' },
   morado: { h: '#8567a8', m: 'morado', f: 'morada', s: 1 },
   naranja: { h: '#e07b35', m: 'naranja', f: 'naranja', s: 'naranjas' },
+  dorado: { h: '#cfa64a', m: 'dorado', f: 'dorada', s: 1, neu: 1, metal: 1 },
+  plateado: { h: '#bcc0c6', m: 'plateado', f: 'plateada', s: 1, neu: 1, metal: 1 },
   amarillo: { h: '#ecc94b', m: 'amarillo', f: 'amarilla', s: 1 },
 };
 export const zona = (p) => TIPOS[p.tipo].z;
@@ -73,7 +80,9 @@ const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const LC = Object.fromEntries(Object.entries(COLORES).map(([k, c]) => [k, lab(...hex(c.h))]));
 // La luz cambia mucho en una foto; el tono, menos.
 const dist = (a, b) => Math.hypot((a[0] - b[0]) * .7, a[1] - b[1], a[2] - b[2]);
-export function colorDe(l) { let m = 1e9, k = 'negro'; for (const n in LC) { const d = dist(l, LC[n]); if (d < m) { m = d; k = n; } } return k; }
+export function colorDe(l) { let m = 1e9, k = 'negro'; for (const n in LC) { if (COLORES[n].metal) continue; const d = dist(l, LC[n]); if (d < m) { m = d; k = n; } } return k; }
+// Oro o plata, según lo cálido que sea el brillo.
+export function metalDe(px) { let b = 0, n = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 200) { b += lab(px[i], px[i + 1], px[i + 2])[2]; n++; } return n && b / n > 13 ? 'dorado' : 'plateado'; }
 // px: RGBA. Devuelve color dominante y si es estampada.
 export function analizaColor(px) {
   const P = []; for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 220) P.push(lab(px[i], px[i + 1], px[i + 2]));
@@ -119,7 +128,9 @@ export function tipoDe(cats, { ar, piernas, asa }, color) {
 const tono = (k) => Math.atan2(LC[k][2], LC[k][1]) * 180 / Math.PI;
 export function combina(a, b) {
   const A = COLORES[a.color], B = COLORES[b.color]; let v;
-  if (A.neu && B.neu) v = a.color === b.color ? (a.color === 'negro' || a.color === 'blanco' ? .75 : .6) : .82;
+  if (A.metal && B.metal) v = a.color === b.color ? 1 : .3;
+  else if (A.metal || B.metal) v = .85 + (a.color === 'dorado' || b.color === 'dorado' ? ['marron', 'camel', 'beige', 'crudo', 'burdeos', 'negro', 'caqui', 'verde'] : ['gris', 'celeste', 'azul', 'marino', 'negro', 'blanco', 'rosa', 'morado']).some((k) => k === a.color || k === b.color) * .1;
+  else if (A.neu && B.neu) v = a.color === b.color ? (a.color === 'negro' || a.color === 'blanco' ? .75 : .6) : .82;
   else if (A.neu || B.neu) v = .9;
   else if (a.color === b.color) v = .6;
   else { let d = Math.abs(tono(a.color) - tono(b.color)); if (d > 180) d = 360 - d; v = d < 35 ? .7 : d > 150 ? .5 : .25; }
@@ -135,6 +146,7 @@ export const tempDe = (tiempo) => tiempo ? tiempo.sensacion : MES[new Date().get
 const libre = (p) => !p.lavar;
 const dist3 = (a, w) => a > w ? (a - w) * .38 : (w - a) * .28;
 const PESO = { 'abajo,arriba': 1, 'abrigo,arriba': .6, 'abajo,abrigo': .45, 'abajo,zapatos': .6, 'bolso,zapatos': .5, 'arriba,bolso': .4, 'arriba,zapatos': .3, 'vestido,zapatos': .8, 'bolso,vestido': .6, 'abrigo,vestido': .8, 'abrigo,zapatos': .3, 'abrigo,bolso': .3, 'accesorio,arriba': .3, 'accesorio,vestido': .3, 'abrigo,accesorio': .3 };
+for (const j of ['anillo', 'pendientes', 'colgante']) for (const [z, k] of [['anillo', .3], ['pendientes', .3], ['colgante', .3], ['arriba', .15], ['vestido', .2], ['bolso', .1]]) if (j !== z) PESO[[j, z].sort().join()] = k;
 // Nota de un conjunto { zona: prenda }
 export function nota(c, ctx) {
   const ps = Object.entries(c).filter((x) => x[1]), t = ctx.temp, w = pide(t); let s = 0, n = 0, m = 0;
@@ -157,6 +169,7 @@ function completa(c, ps, ctx, azar) {
   if (ctx.temp < 18) pon('abrigo', (p) => ctx.ocasion !== 'Deporte' || va(p));
   pon('zapatos'); pon('bolso', va);
   pon('accesorio', (p) => va(p) && ((p.tipo === 'gafas' && ctx.sol && ctx.temp > 13) || ((p.tipo === 'bufanda' || p.tipo === 'gorro') && ctx.temp < 9)));
+  for (const j of JOYAS) pon(j, va);
   return c;
 }
 // fijas: prendas que no se tocan. evita: conjunto anterior, para no repetirlo.
@@ -180,6 +193,7 @@ export function sorpresa(ps, ctx, azar = Math.random) {
   if (v && (!(a && b) || azar() < .25)) c.vestido = v; else if (a && b) { c.arriba = a; c.abajo = b; } else return null;
   for (const z of ['zapatos', 'bolso']) { const x = uno(z); if (x) c[z] = x; }
   if (ctx.temp < 18) { const x = uno('abrigo'); if (x) c.abrigo = x; }
+  for (const j of JOYAS) { const L = deZona(ps, j), m = JOYAS.map((k) => c[k]).find((q) => q && COLORES[q.color].metal), M = m ? L.filter((q) => q.color === m.color) : L, x = (M.length ? M : L)[azar() * (M.length || L.length) | 0]; if (x) c[j] = x; }
   return c;
 }
 // Todas las prendas de una zona, de la que mejor encaja a la que peor.
@@ -192,7 +206,7 @@ export function cambia(ps, z, c, ctx, vistas = []) {
   return va.find((p) => !vistas.includes(p.id)) || va.find((p) => p.id !== vistas.at(-1)) || va[0];
 }
 export function combinaCon(ps, p, n = 4) {
-  const z = zona(p), con = { arriba: ['abajo', 'zapatos', 'bolso', 'abrigo'], abajo: ['arriba', 'zapatos', 'bolso', 'abrigo'], vestido: ['zapatos', 'bolso', 'abrigo'], zapatos: ['abajo', 'arriba', 'bolso', 'vestido'], bolso: ['zapatos', 'arriba', 'abrigo', 'abajo'], abrigo: ['arriba', 'abajo', 'zapatos', 'bolso'], accesorio: ['arriba', 'abrigo', 'abajo', 'bolso'] }[z];
+  const z = zona(p), con = { arriba: ['abajo', 'zapatos', 'bolso', 'abrigo'], abajo: ['arriba', 'zapatos', 'bolso', 'abrigo'], vestido: ['zapatos', 'bolso', 'abrigo'], zapatos: ['abajo', 'arriba', 'bolso', 'vestido'], bolso: ['zapatos', 'arriba', 'abrigo', 'abajo'], abrigo: ['arriba', 'abajo', 'zapatos', 'bolso'], accesorio: ['arriba', 'abrigo', 'abajo', 'bolso'] }[z] || [...JOYAS.filter((j) => j !== z), 'vestido', 'arriba', 'bolso'];
   const oc = (q) => q.ocasiones.filter((o) => p.ocasiones.includes(o)).length * .06;
   const L = con.map((k) => ordena(ps.filter((q) => zona(q) === k && q.id !== p.id), (q) => combina(p, q) + oc(q) + (p.ocasiones.some((o) => q.ocasiones.includes(o)) ? 0 : -1)).filter((x) => x.s > .3).map((x) => x.p)), r = [];
   for (let i = 0; r.length < n && i < 4; i++) for (const l of L) if (l[i] && r.length < n) r.push(l[i]);

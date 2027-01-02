@@ -49,13 +49,14 @@ img.entera { border-radius: 18px; }
 .z-arriba { left: 42%; width: 53%; top: 2%; height: 49%; z-index: 2; } .z-arriba img { object-position: 50% 100%; }
 .z-abajo { left: 46%; width: 45%; top: 43%; height: 57%; z-index: 1; } .z-abajo img { object-position: 50% 0; }
 .z-vestido { left: 44%; width: 48%; top: 2%; height: 97%; z-index: 2; }
-.z-bolso { left: 7%; width: 27%; top: 46%; height: 28%; }
+.z-bolso { left: 7%; width: 27%; top: max(46%, 170px); height: 28%; }
 .z-zapatos { left: 3%; width: 37%; bottom: 0; height: 23%; z-index: 2; } .z-zapatos img { object-position: 50% 100%; }
 .z-accesorio { left: 33%; width: 15%; top: 62%; height: 11%; z-index: 3; }
 .capa .z-abrigo { left: 65%; width: 35%; top: 6%; height: 62%; z-index: 1; }
 .capa .z-arriba { left: 38%; width: 42%; z-index: 2; } .capa .z-abajo { left: 40%; width: 38%; }
 .capa .z-vestido { left: 35%; width: 42%; }
-.capa .z-bolso { left: 77%; width: 21%; top: 70%; height: 27%; z-index: 3; }
+.mini .z-bolso { top: 46%; }
+.capa .z-bolso, .mini.capa .z-bolso { left: 77%; width: 21%; top: 70%; height: 27%; z-index: 3; }
 .capa .z-accesorio { left: 8%; width: 24%; top: 54%; height: 16%; }
 .capa .z-zapatos { left: 2%; width: 36%; height: 26%; }
 .ocasiones { display: flex; gap: 8px; padding: 16px 16px 0; }
@@ -178,3 +179,20 @@ img.entera { border-radius: 18px; }
 @media (max-width: 359px) { .ocasiones { gap: 5px; } .ocasiones button { font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01s !important; transition-duration: .01s !important; } .espera i { animation-duration: 2s !important; } }
 .enlace.centro { justify-content: center; text-decoration: underline; text-underline-offset: 4px; }
+
+/* joyero */
+.cofre { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 20px; border-radius: 24px; background: var(--tinta); color: #fff; text-align: left; }
+.cofre > span:first-child { flex: 1; } .cofre b { display: block; font-size: 19px; font-weight: 600; letter-spacing: -.02em; } .cofre small { font-size: 14px; color: #d3dae2; }
+.cofrehuecos { display: flex; gap: 6px; } .cofrehuecos i, .bandeja > * { background: var(--durazno-claro); box-shadow: inset 0 3px 7px rgba(93, 52, 24, .22); }
+.cofrehuecos i { width: 54px; height: 62px; border-radius: 15px; padding: 7px; } .cofre img, .bandeja img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(93, 52, 24, .3)); }
+.bandejas { padding: 20px 16px 0; display: grid; gap: 20px; } .bandejas h2 { font-size: 17px; font-weight: 700; letter-spacing: -.02em; margin: 0 4px 8px; }
+.bandeja { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; padding: 9px; border-radius: 26px; background: var(--tinta); }
+.bandeja > * { aspect-ratio: 1; border-radius: 18px; padding: 12px; min-width: 0; } .bandeja .nuevo { display: grid; place-items: center; color: #7a4a2a; } .bandeja > i { opacity: .5; }
+.titulo p { font-size: 15px; line-height: 1.2; }
+.joyas { position: absolute; z-index: 3; left: 87%; top: 54%; width: 12%; display: flex; flex-direction: column; gap: 2px; padding: 3px; border-radius: 18px; background: rgba(255, 255, 255, .2); }
+.joyas .puesta { position: static; width: 100%; aspect-ratio: 1; padding: 4px; } .joyas img { filter: drop-shadow(0 2px 2px rgba(21, 32, 46, .35)); }
+.conJoyas:not(.capa) .z-arriba { left: 40%; } .conJoyas:not(.capa) .z-abajo { left: 43%; width: 43%; } .conJoyas:not(.capa) .z-vestido { left: 41%; width: 45%; }
+.capa .joyas { left: 4%; top: max(48%, 178px); width: auto; flex-direction: row; } .capa .joyas .puesta { width: clamp(38px, 11.5vw, 46px); }
+.capa.conJoyas .z-accesorio { top: max(63%, 226px); height: 11%; }
+.mini.capa .joyas { top: 48%; } .mini.capa.conJoyas .z-accesorio { top: 63%; }
+.mini .joyas { padding: 1px; border-radius: 8px; gap: 0; } .mini .joyas .puesta, .mini.capa .joyas .puesta { padding: 1px; } .mini.capa .joyas .puesta { width: 15px; }
